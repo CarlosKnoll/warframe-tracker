@@ -21,7 +21,7 @@ const SCOPE = [
 ].join(' ');
 const TOKEN_KEY      = 'googleTokens';
 const VERIFIER_KEY   = 'pkce_verifier';
-const TOKEN_ENDPOINT = 'https://wfmarket-worker.warframe-tracker.workers.dev/oauth/token';
+const TOKEN_ENDPOINT = 'https://wfmarket-worker.oswary-apps.workers.dev/oauth/token';
 
 const { invoke } = window.__TAURI_INTERNALS__;
 const { listen } = window.__TAURI__.event;
