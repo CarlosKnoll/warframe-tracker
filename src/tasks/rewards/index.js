@@ -32,6 +32,7 @@ import weeklyElitedeepa from './weekly-elitedeepa.js';
 import weeklyElitetemporala from './weekly-elitetemporala.js';
 import weeklyIcebind from './weekly-icebind.js';
 import weeklyDescendia from './weekly-descendia.js';
+import weeklyNatahgasa from './weekly-natahgasa.js';
 
 export const REWARDS = {
   'daily.forma':           dailyForma,
@@ -49,6 +50,7 @@ export const REWARDS = {
   'weekly.elitedeepa':     weeklyElitedeepa,
   'weekly.elitetemporala': weeklyElitetemporala,
   'weekly.icebind':        weeklyIcebind,
+  'weekly.natahgasa':      weeklyNatahgasa,
   'weekly.descendia':      weeklyDescendia,
 };
 

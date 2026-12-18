@@ -384,7 +384,7 @@ const CARD_ORDER = [
   'daily.forma', 'daily.sortie', 'daily.steelpath',
   'weekly.acrithis', 'weekly.yonta', 'weekly.circuit', 'weekly.ironwake', 'weekly.teshin',
   'weekly.calendar', 'weekly.archonhunt', 'weekly.bird3', 'weekly.netracells',
-  'weekly.elitedeepa', 'weekly.elitetemporala', 'weekly.icebind', 'weekly.descendia',
+  'weekly.elitedeepa', 'weekly.elitetemporala', 'weekly.icebind', 'weekly.natahgasa', 'weekly.descendia',
 ];
 
 const CATEGORY_RANK = { daily: 0, weekly: 1, archon: 2 };

@@ -1,6 +1,6 @@
 [package]
 name = "warframe-tracker"
-version = "3.2.0"
+version = "3.5.3"
 description = "Warframe Arcane Collection Tracker"
 authors = ["you"]
 edition = "2021"

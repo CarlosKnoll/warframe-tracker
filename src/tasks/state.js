@@ -27,6 +27,7 @@ export const DEFAULT_TASKS = [
   { id: 'weekly.elitedeepa',     tier: 'weekly', group: 'archon',   subgroup: 'searchpulse', pulsesCost: 2,    labelKey: 'tabs.tasks.ui.weeklies.elitedeepa.label',     descKey: 'tabs.tasks.ui.weeklies.elitedeepa.desc',     liveData: 'archimedea.deepa',      icon: null, iconCycle: true, custom: false, checked: false, shards: 'potential' },
   { id: 'weekly.elitetemporala', tier: 'weekly', group: 'archon',   subgroup: 'searchpulse', pulsesCost: 2,    labelKey: 'tabs.tasks.ui.weeklies.elitetemporala.label', descKey: 'tabs.tasks.ui.weeklies.elitetemporala.desc', liveData: 'archimedea.temporala',  icon: null, iconCycle: true, custom: false, checked: false, shards: 'potential' },
   { id: 'weekly.icebind',        tier: 'weekly', group: 'archon',   subgroup: 'cryobell',    pulsesCost: null, labelKey: 'tabs.tasks.ui.weeklies.icebind.label',        descKey: 'tabs.tasks.ui.weeklies.icebind.desc',        liveData: null,                    icon: null, iconCycle: true, custom: false, checked: false, shards: 'potential', badge: 'cryobell', cryobells: 3 },
+  { id: 'weekly.natahgasa',      tier: 'weekly', group: 'archon',   subgroup: null,          pulsesCost: null, labelKey: 'tabs.tasks.ui.weeklies.natahgasa.label',      descKey: 'tabs.tasks.ui.weeklies.natahgasa.desc',      liveData: null,                    icon: null, iconCycle: true, custom: false, checked: false, shards: 'guaranteed'},
 ];
 
 // Runtime state — populated by loader.js from the cache file.

@@ -119,6 +119,8 @@ function shardFrames(taskId) {
     if (!/archon shard/i.test(r.name)) continue;
     if (/^archon shard$/i.test(r.name)) {
       (r.options ?? []).forEach(o => SHARD_ORDER.includes(o.toLowerCase()) && keys.add(shardKey(o.toLowerCase())));
+    } else if (/^tauforged archon shard$/i.test(r.name)) {
+      (r.options ?? []).forEach(o => SHARD_ORDER.includes(o.toLowerCase()) && keys.add(shardKey(o.toLowerCase(), true)));
     } else {
       const key = iconKeyForReward(r.name);
       if (key) keys.add(key);
@@ -199,6 +201,11 @@ export function createTaskIcon(task, opts) {
 // Reward rows: a generic "Archon Shard" row with colour options cycles through exactly those colours.
 export function createRewardIcon(reward, opts) {
   if (reward.icon) return createIcon(reward.icon, opts);
+  if (/^tauforged archon shard$/i.test(reward.name) && Array.isArray(reward.options)) {
+    const keys = reward.options.map(o => o.toLowerCase()).filter(o => SHARD_ORDER.includes(o)).map(o => shardKey(o, true));
+    if (keys.length > 1) return createCyclingIcon(keys, opts);
+    if (keys.length === 1) return createIcon(keys[0], opts);
+  }
   if (/^archon shard$/i.test(reward.name) && Array.isArray(reward.options)) {
     const keys = reward.options.map(o => o.toLowerCase()).filter(o => SHARD_ORDER.includes(o)).map(o => shardKey(o));
     if (keys.length > 1) return createCyclingIcon(keys, opts);

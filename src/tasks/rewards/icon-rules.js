@@ -17,6 +17,7 @@ export const ICON_RULES = [
   // shards
   [new RegExp(`tauforged ${COLOR} archon shard`, 'i'), m => `reward.tauforged-${m[1].toLowerCase()}-archon-shard`],
   [new RegExp(`${COLOR} archon shard`, 'i'),           m => `reward.${m[1].toLowerCase()}-archon-shard`],
+  [/tauforged archon shard/i,                          () => 'reward.tauforged-crimson-archon-shard'],
   [/archon shard/i,                                    () => 'reward.crimson-archon-shard'],   // generic "Archon Shard" (Phase 6 cycles the colors)
 
   // rivens
