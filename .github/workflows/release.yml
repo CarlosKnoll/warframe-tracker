@@ -83,6 +83,7 @@ jobs:
             const commitRange = previousTag ? `${base}..${sha}` : sha;
             const commitIds = runGit([
               'rev-list',
+              '--first-parent',
               '--reverse',
               commitRange
             ]).split('\n').filter(Boolean);
