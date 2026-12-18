@@ -7,7 +7,7 @@
 // looks native and the open/closed state works with the same CSS. Countdowns carry
 // data-reset-at, so the existing 1 s ticker in tasks/renderer.js updates them for free.
 
-import { createRewardIcon, rewardLabel } from '../tasks/rewards/resolve.js';
+import { createRewardIcon } from '../tasks/rewards/resolve.js';
 import { iconKeyForReward } from '../tasks/rewards/icon-rules.js';
 import { formatCountdown, tf } from '../tasks/helpers.js';
 import { isAlertDone, toggleAlertDone } from '../tasks/loader.js';
@@ -16,7 +16,7 @@ import { vendorLinkFor } from './live/associations.js';
 import { prioritize } from './live/rewards.js';
 import { getVendor } from '../vendors/registry.js';
 import { vendorName } from '../vendors/labels.js';
-import { dt, missionTypeLabel, nodeLabel, factionLabel, titleLabel, eventDescriptionLabel } from './labels.js';
+import { dt, missionTypeLabel, nodeLabel, factionLabel, titleLabel, eventDescriptionLabel, liveRewardLabel } from './labels.js';
 
 // ─── Per-device UI state (localStorage on purpose: never synced) ───────────────
 const UI_KEY = 'dashboardUi';
@@ -69,7 +69,7 @@ function rewardChip(r) {
     icon = createRewardIcon({ name: r.name }, { className: 'dash-reward-icon' });
   }
 
-  const label = rewardLabel(r.name);
+  const label = liveRewardLabel(r);
   const text = r.isCredits
     ? `${r.count.toLocaleString()} ${label}`
     : (r.count > 1 ? `${r.count.toLocaleString()}× ${label}` : label);
@@ -90,7 +90,7 @@ function rewardsRow(rewards) {
   if (ordered.length > MAX_REWARDS) {
     const more = el('button', 'dash-more', `+${ordered.length - MAX_REWARDS}`);
     more.type = 'button';
-    more.title = ordered.slice(MAX_REWARDS).map(r => rewardLabel(r.name)).join(', ');
+    more.title = ordered.slice(MAX_REWARDS).map(r => liveRewardLabel(r)).join(', ');
     row.append(more);
   }
   return row;
@@ -109,7 +109,7 @@ function milestonesRow(milestones, current) {
     const chip = el('span', `dash-ms${reached ? ' is-reached' : ''}`);
     chip.append(el('span', 'dash-ms-goal', `${reached ? '✓ ' : ''}${fmtNum(m.goal)}`));
     if (top) chip.append(rewardChip(top));
-    if (m.rewards.length > 1) chip.title = m.rewards.map(r => rewardLabel(r.name)).join(', ');
+    if (m.rewards.length > 1) chip.title = m.rewards.map(r => liveRewardLabel(r)).join(', ');
     wrap.append(chip);
   }
   return wrap;

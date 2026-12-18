@@ -12,6 +12,8 @@
 
 import { t, tOrRaw, tGameMode, tLocation, getLanguage } from '../i18n.js';
 
+import { rewardLabel } from '../tasks/rewards/resolve.js';
+
 const cache = new Map();   // everything below is cleared on language change
 if (typeof window !== 'undefined') window.addEventListener('langchange', () => cache.clear());
 
@@ -36,13 +38,33 @@ const lookup = (bucket, group, raw) =>
   raw ? memo(bucket, raw, () => tOrRaw(`general.game.${group}.${raw}`, raw)) : raw;
 
 /** "Interception" -> general.game.gameMode.* (the same table the sortie/archon cards use). */
-export const missionTypeLabel = (raw) => (raw ? memo('type', raw, () => tGameMode(raw)) : raw);
+export const missionTypeLabel = (raw) => (raw ? memo('type', raw, () => {
+  // WarframeStat uses the noun while the locale uses the mission name.
+  const name = raw === 'Extermination' ? 'Exterminate' : raw;
+  return tGameMode(name);
+}) : raw);
 
 /** "Cinxia (Ceres)" -> planet and special-node names via the app's location map. */
-export const nodeLabel = (raw) => (raw ? memo('node', raw, () => tLocation(raw)) : raw);
+export const nodeLabel = (raw) => (raw ? memo('node', raw, () => {
+  const readable = raw.replace(/^TauNode(\d+)$/, 'Tau Node $1');
+  return tLocation(readable);
+}) : raw);
 
 /** "Grineer" -> general.game.faction.* */
-export const factionLabel = (raw) => lookup('faction', 'faction', raw);
+export const factionLabel = (raw) => {
+  const name = raw === 'FC_TAU_SENTIENT' ? 'Sentient' : raw;
+  return lookup('faction', 'faction', name);
+};
+
+/** Live rewards can have API names absent from the regular reward catalog. */
+export function liveRewardLabel(reward) {
+  if (reward.isCredits) return tOrRaw('general.credits', reward.name);
+  return memo('live-reward', reward.name, () => {
+    const key = `general.game.alertReward.${reward.name}`;
+    const translated = tOrRaw(key, '');
+    return translated || rewardLabel(reward.name);
+  });
+}
 
 /** Alert / event names ("Tenno United Alert", "Epoch Operation: Taubound") -> general.game.events.* */
 export const titleLabel = (raw) => lookup('title', 'events', raw);

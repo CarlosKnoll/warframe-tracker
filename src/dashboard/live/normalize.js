@@ -27,13 +27,26 @@ function rewardsOf(reward) {
   const out = [];
   if (!reward || typeof reward !== 'object') return out;
 
+  // The API may repeat countedItems in items. Count the richer representation once.
+  const countedNames = new Set();
+  const keyOf = name => name.toLowerCase();
   for (const it of Array.isArray(reward.countedItems) ? reward.countedItems : []) {
     const name = str(it?.type) ?? str(it?.key);
-    if (name) out.push({ name, uniqueName: str(it?.uniqueName), count: num(it?.count) ?? 1 });
+    if (!name) continue;
+    for (const alias of [name, str(it?.key)]) if (alias) countedNames.add(keyOf(alias));
+    out.push({ name, uniqueName: str(it?.uniqueName), count: num(it?.count) ?? 1 });
   }
+  const plainItems = new Map();
   for (const it of Array.isArray(reward.items) ? reward.items : []) {
     const name = typeof it === 'string' ? str(it) : (str(it?.type) ?? str(it?.name));
-    if (name) out.push({ name, uniqueName: null, count: 1 });
+    if (!name || countedNames.has(keyOf(name))) continue;
+    const key = keyOf(name);
+    if (plainItems.has(key)) plainItems.get(key).count++;
+    else {
+      const item = { name, uniqueName: null, count: 1 };
+      plainItems.set(key, item);
+      out.push(item);
+    }
   }
   if (out.length && str(reward.thumbnail)) out[0].thumbnail = str(reward.thumbnail);
 

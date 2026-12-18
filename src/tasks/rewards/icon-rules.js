@@ -14,6 +14,12 @@ const COLOR = '(amber|azure|crimson|emerald|topaz|violet)';
 const ARCANE_PREFIXED = /^(primary|secondary|melee|shotgun|magus|akimbo|longbow)\s+(?!arcane adapter|riven)/i;
 
 export const ICON_RULES = [
+  // Component suffixes take precedence over generic blueprint matches.
+  [/\bsystems(?:\s+(?:component|blueprint))*$/i, () => 'reward.warframe-systems'],
+  [/\bchassis(?:\s+(?:component|blueprint))*$/i, () => 'reward.warframe-chassis'],
+  [/\b(?:neuroptics|helmet|helment)(?:\s+(?:component|blueprint))*$/i, () => 'reward.warframe-neuroptics'],
+  [/\bblueprint\b/i, () => 'reward.warframe-blueprint'],
+
   // shards
   [new RegExp(`tauforged ${COLOR} archon shard`, 'i'), m => `reward.tauforged-${m[1].toLowerCase()}-archon-shard`],
   [new RegExp(`${COLOR} archon shard`, 'i'),           m => `reward.${m[1].toLowerCase()}-archon-shard`],
@@ -29,6 +35,7 @@ export const ICON_RULES = [
   // adapters
   [/exilus warframe adapter/i,  () => 'reward.exilus-warframe-adapter'],
   [/exilus weapon adapter/i,    () => 'reward.exilus-weapon-adapter'],
+  [/weapon primary arcane unlocker/i, () => 'reward.primary-arcane-adapter'],
   [/primary arcane adapter/i,   () => 'reward.primary-arcane-adapter'],
   [/secondary arcane adapter/i, () => 'reward.secondary-arcane-adapter'],
   [/melee arcane adapter/i,     () => 'reward.melee-arcane-adapter'],
@@ -36,7 +43,7 @@ export const ICON_RULES = [
   [/amp arcane adapter/i,       () => 'reward.amp-arcane-adapter'],
 
   // formas (Omni Forma uses the aura-forma picture)
-  [/umbra forma/i,             () => 'reward.umbra-forma'],
+  [/umbra forma|forma umbra/i,             () => 'reward.umbra-forma'],
   [/omni forma|aura forma/i,   () => 'reward.aura-forma'],
   [/stance forma/i,            () => 'reward.stance-forma'],
   [/\bforma\b/i,               () => 'reward.forma'],
@@ -63,12 +70,8 @@ export const ICON_RULES = [
   [/\bcredits?\b/i,       () => 'reward.credits'],
   [/relic pack/i,         () => 'reward.relic-pack'],
 
-  // warframe parts
-  [/warframe neuroptics/i, () => 'reward.warframe-neuroptics'],
-  [/warframe chassis/i,    () => 'reward.warframe-chassis'],
-  [/warframe systems/i,    () => 'reward.warframe-systems'],
-  [/warframe blueprint/i,  () => 'reward.warframe-blueprint'],
-  [/warframe augment/i,    () => 'reward.warframe-augment'],
+  // Warframe augment icons use the existing specific rule.
+  [/warframe augment/i, () => 'reward.warframe-augment'],
 
   // arcanes last ("Arcane Reaper", "Common Warframe Arcane", "Melee Duplicate", …)
   [/arcane/i,             () => 'reward.arcane-enhancement'],
