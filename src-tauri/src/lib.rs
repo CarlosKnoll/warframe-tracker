@@ -3,6 +3,7 @@ use tauri::Manager;
 use tauri_plugin_log::Builder;
 use tauri_plugin_log::Target;
 use tauri_plugin_log::TargetKind;
+use tauri_plugin_window_state::StateFlags;
 
 mod commands;
 mod utils;
@@ -36,6 +37,16 @@ pub fn run() {
                     path: utils::get_install_dir().join("logs"),
                     file_name: Some("updater".into()),
                 }))
+                .build(),
+        )
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    StateFlags::SIZE
+                        | StateFlags::POSITION
+                        | StateFlags::MAXIMIZED,
+                )
+                .with_filter(|label| label == "main")
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
