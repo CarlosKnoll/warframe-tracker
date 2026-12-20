@@ -14,7 +14,8 @@
 
 import { t, tOrRaw } from '../i18n.js';
 import { state } from './state.js';
-import { toggleTask, removeCustomTask } from './loader.js';
+import { removeCustomTask } from './loader.js';
+import { toggleTaskWithPrompt } from './completion.js';
 import { openElementModal, closeModal } from '../modal.js';
 import { toneOf, taskLabel, resetTargetFor, formatCountdown, tf } from './helpers.js';
 import { getLiveLines } from './live.js';
@@ -83,7 +84,7 @@ export function openTaskModal(task, { onClose = null } = {}) {
       const reset = el('div', 'tasks-modal-reset', t('tasks.ui.reset') + ' ');
       const countdown = el('span', 'tasks-modal-countdown');
       reset.appendChild(countdown);
-      titleBlock.appendChild(reset);
+      if (task.tier !== 'none') titleBlock.appendChild(reset);
       head.appendChild(titleBlock);
 
       const badges = buildBadges(task);
@@ -103,7 +104,8 @@ export function openTaskModal(task, { onClose = null } = {}) {
       };
 
       check.onclick = async () => {
-        await toggleTask(task.id);
+        const removed = await toggleTaskWithPrompt(task.id);
+        if (removed) { closeModal(); return; }
         paintCheck();
         paintReset();     // Forma's 24h clock starts/stops with the tick
       };
@@ -143,7 +145,7 @@ export function openTaskModal(task, { onClose = null } = {}) {
 
       paintCheck();
       paintReset();
-      timer = setInterval(() => {
+      if (task.tier !== 'none') timer = setInterval(() => {
         if (!root.isConnected) { stopTimer(); return; }   // modal replaced without a close event
         paintReset();
       }, 1000);

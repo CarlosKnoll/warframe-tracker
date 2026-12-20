@@ -40,6 +40,7 @@ export function weeklyBucket(task) {
 //   daily ← 'daily'      weekly ← 'weekly' + 'maybe'      archon ← 'archon'
 
 export function toneOf(task) {
+  if (task.tier === 'none') return 'none';
   if (task.tier === 'daily') return 'daily';
   if (task.tone) return task.tone;
   if (task.shards === 'dynamic') {                       // Calendar: depends on this week's rewards
@@ -49,7 +50,7 @@ export function toneOf(task) {
   return weeklyBucket(task) || task.group === 'archon' ? 'archon' : 'weekly';
 }
 
-const CATEGORY_BY_TONE = { daily: 'daily', weekly: 'weekly', maybe: 'weekly', archon: 'archon' };
+const CATEGORY_BY_TONE = { none: 'none', daily: 'daily', weekly: 'weekly', maybe: 'weekly', archon: 'archon' };
 export const categoryOf = task => CATEGORY_BY_TONE[toneOf(task)] ?? 'weekly';
 
 // ─── Reset times ───────────────────────────────────────────────────────────────
@@ -91,6 +92,7 @@ export function taskLabel(task) {
 
 // Epoch ms of the task's next reset, or null when there is nothing meaningful to count down to.
 export function resetTargetFor(task) {
+  if (task.tier === 'none') return null;
   if (task.id === 'daily.forma') {
     // Forma runs on its own 24h clock, started when it is ticked.
     return task.checked && task.formaExpiry ? Date.parse(task.formaExpiry) : null;

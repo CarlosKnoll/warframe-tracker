@@ -1,6 +1,7 @@
 import { t, tOrRaw, tBaroItem } from '../i18n.js';
 import { state } from './state.js';
-import { addCustomTask, toggleTask } from './loader.js';
+import { addCustomTask } from './loader.js';
+import { toggleTaskWithPrompt } from './completion.js';
 import { getOwned } from '../lib/storage.js';
 import { initIcons, preloadIcons } from '../lib/icons.js';
 import { calendarHasShard, shardBucket, toneOf, categoryOf, formatCountdown, resetTargetFor, taskLabel, tf } from './helpers.js';
@@ -36,6 +37,10 @@ function setUi(key, value) {
 function refreshCounts() {
   document.querySelectorAll('#tasksSection [data-count]').forEach(el => {
     const list = state.tasks.filter(task => categoryOf(task) === el.dataset.count);
+    if (el.dataset.count === 'none' && !list.length) {
+      el.closest('.tasks-legend-item')?.remove();
+      return;
+    }
     const done = list.filter(x => x.checked).length;
     el.textContent = `${done}/${list.length}`;
     el.classList.toggle('is-complete', list.length > 0 && done === list.length);
@@ -275,6 +280,8 @@ const ADD_DESTINATIONS = [
     label: () => t('tabs.tasks.ui.shards.guaranteed') },
   { value: 'weekly:potential',  tier: 'weekly', group: 'archon',   shards: 'potential',
     label: () => t('tabs.tasks.ui.shards.potential') },
+  { value: 'none', tier: 'none', group: null, shards: null,
+    label: () => tf('tabs.tasks.ui.custom.no_timeframe', 'No timeframe') },
 ];
 
 function buildAddCard() {
@@ -387,7 +394,7 @@ const CARD_ORDER = [
   'weekly.elitedeepa', 'weekly.elitetemporala', 'weekly.icebind', 'weekly.natahgasa', 'weekly.descendia',
 ];
 
-const CATEGORY_RANK = { daily: 0, weekly: 1, archon: 2 };
+const CATEGORY_RANK = { daily: 0, weekly: 1, archon: 2, none: 3 };
 
 function orderedTasks() {
   const rank = new Map(CARD_ORDER.map((id, i) => [id, i]));
@@ -448,7 +455,7 @@ function buildTileCheck(task) {
     ? tf('tabs.tasks.ui.modal.mark_undone', 'Mark as not completed')
     : tf('tabs.tasks.ui.modal.mark_done', 'Mark as completed');
   check.onclick = async () => {
-    await toggleTask(task.id);
+    await toggleTaskWithPrompt(task.id);
     refreshTile(task.id, '.tasks-check');   // rebuild (Forma's 24h clock changes too), keep focus on the box
   };
   return check;
@@ -474,17 +481,19 @@ function buildTile(task) {
   const extra = buildTileExtra(task);
   if (extra) tile.appendChild(extra);
 
-  const reset = makeSpan('tasks-tile-reset', t('tasks.ui.reset') + ' ');
-  const countdown = makeSpan('tasks-tile-countdown');
-  const target = resetTargetFor(task);
-  if (target !== null) {
-    countdown.dataset.resetAt = String(target);
-    countdown.textContent = formatCountdown(target);
-  } else {
-    countdown.textContent = '—';
+  if (task.tier !== 'none') {
+    const reset = makeSpan('tasks-tile-reset', t('tasks.ui.reset') + ' ');
+    const countdown = makeSpan('tasks-tile-countdown');
+    const target = resetTargetFor(task);
+    if (target !== null) {
+      countdown.dataset.resetAt = String(target);
+      countdown.textContent = formatCountdown(target);
+    } else {
+      countdown.textContent = '—';
+    }
+    reset.appendChild(countdown);
+    tile.appendChild(reset);
   }
-  reset.appendChild(countdown);
-  tile.appendChild(reset);
 
   tile.onclick = () => openTaskModal(task, { onClose: () => refreshTile(task.id) });
 
@@ -523,7 +532,7 @@ function buildLegend() {
   const legend = document.createElement('div');
   legend.className = 'tasks-legend';
 
-  [['daily', 'tasks.ui.daily'], ['weekly', 'tasks.ui.weekly'], ['archon', 'tasks.ui.archon']].forEach(([cat, key]) => {
+  [['daily', 'tasks.ui.daily'], ['weekly', 'tasks.ui.weekly'], ['archon', 'tasks.ui.archon'], ['none', 'tabs.tasks.ui.custom.no_timeframe']].filter(([cat]) => cat !== 'none' || state.tasks.some(t => t.tier === 'none')).forEach(([cat, key]) => {
     const item = document.createElement('span');
     item.className = `tasks-legend-item tasks-tone--${cat}`;
     item.append(makeSpan('tasks-legend-swatch'), makeSpan('tasks-legend-name', t(key)), buildCountEl(cat));

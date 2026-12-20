@@ -24,6 +24,7 @@
   margin-inline: 24px;
 }
 
+ .tasks-tone--none   { --tone: #aeb9c8; }
 .tasks-tone--daily  { --tone: var(--tone-daily);  }
 .tasks-tone--weekly { --tone: var(--tone-weekly); }
 .tasks-tone--maybe  { --tone: var(--tone-maybe);  }
@@ -950,4 +951,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tasks-tile { transition: none; }
+}
+.tasks-delete-dialog {
+  color: #eceff4;
+  background: #2e3440;
+  border: 1px solid #4c566a;
+  border-radius: 8px;
+  padding: 20px;
+  max-width: min(90vw, 360px);
+}
+.tasks-delete-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.tasks-delete-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.tasks-delete-dialog-actions button {
+  color: inherit;
+  background: #434c5e;
+  border: 1px solid #4c566a;
+  border-radius: 4px;
+  padding: 6px 12px;
+  cursor: pointer;
 }
