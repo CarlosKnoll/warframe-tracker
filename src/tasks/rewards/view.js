@@ -87,8 +87,9 @@ function visibleRewards(g) {
 }
 
 function buildGroup(g) {
-  const wrap = el('div', 'tasks-rewards-group');
   const { rewards, isPool } = visibleRewards(g);
+  if (!rewards.length) return document.createDocumentFragment();
+  const wrap = el('div', 'tasks-rewards-group');
 
   const head = el('div', 'tasks-rewards-group-head');
   const label = groupLabel(g);
@@ -120,6 +121,16 @@ export function buildRewardsSection(task) {
 
   const section = el('section', 'tasks-rewards');
   section.appendChild(el('h4', 'tasks-rewards-title', tf('tabs.tasks.ui.rewards.title', 'Potential rewards')));
+  if (task.lastUpdated) {
+    const date = new Date(task.lastUpdated + 'T00:00:00Z');
+    if (!Number.isNaN(date.getTime())) {
+      const formatted = new Intl.DateTimeFormat(getLanguage() === 'pt' ? 'pt-BR' : 'en', {
+        dateStyle: 'medium', timeZone: 'UTC'
+      }).format(date);
+      section.appendChild(el('div', 'tasks-rewards-updated',
+        tf('tabs.tasks.ui.rewards.last_updated', 'Last updated {{date}}', { date: formatted })));
+    }
+  }
 
   // Panels are filled the first time their tab is shown: label lookups are the slow part,
   // and most of the time only one tab is ever looked at.

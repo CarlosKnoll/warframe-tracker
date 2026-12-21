@@ -1,4 +1,5 @@
-import { state, DEFAULT_TASKS } from './state.js';
+import { state } from './state.js';
+import { getTaskDefinitions } from './content.js';
 import { getLanguage } from '../i18n.js';
 import { getOwned } from '../lib/storage.js';
 
@@ -19,6 +20,7 @@ function getLastWeeklyReset() {
 
 export async function loadTasksCache() {
   const [raw, owned] = await Promise.all([invoke('load_tasks_cache'), getOwned()]);
+  const defaults = getTaskDefinitions();
 
   // Build mastered set from owned store — used by renderer to mark mastered Baro weapons
   const mastered = owned?.masteryMastered ?? {};
@@ -28,7 +30,7 @@ export async function loadTasksCache() {
 
   if (!raw || !Array.isArray(raw.tasks)) {
     // First run — seed from DEFAULT_TASKS, write to disk
-    state.tasks = DEFAULT_TASKS.map(t => ({ ...t, checked: false }));
+    state.tasks = defaults.map(t => ({ ...t, custom: false, checked: false }));
     state.lastDailyReset = currentDailyReset;
     state.lastWeeklyReset = currentWeeklyReset;
     state.circuitObtained = [];
@@ -43,12 +45,11 @@ export async function loadTasksCache() {
   const weeklyExpired = raw.lastWeeklyReset !== currentWeeklyReset;
 
   // Merge: built-in tasks may have been added in a new app version.
-  // Walk DEFAULT_TASKS; if a matching id exists in raw.tasks, keep its checked state.
+  // Walk the active definitions; if a matching id exists, keep its checked state.
   // If not found in raw.tasks, append the new default (unchecked).
-  const builtInIds = new Set(DEFAULT_TASKS.map(t => t.id));
   const cachedById = Object.fromEntries(raw.tasks.map(t => [t.id, t]));
 
-  const builtIns = DEFAULT_TASKS.map(def => {
+  const builtIns = defaults.map(def => {
     const cached = cachedById[def.id];
 
     // Forma has its own 24h expiry tied to when the user checked it,
@@ -58,6 +59,7 @@ export async function loadTasksCache() {
       const formaExpired = !formaExpiry || Date.now() >= new Date(formaExpiry).getTime();
       return {
         ...def,
+        custom: false,
         checked: cached ? (formaExpired ? false : cached.checked) : false,
         formaExpiry: formaExpired ? null : formaExpiry,
       };
@@ -68,6 +70,7 @@ export async function loadTasksCache() {
       (def.tier === 'weekly' && weeklyExpired);
     return {
       ...def,
+      custom: false,
       checked: cached ? (shouldReset ? false : cached.checked) : false,
     };
   });
@@ -216,7 +219,7 @@ export async function fetchWorldstate() {
     state.calendarData = state.worldstateCache[getCacheKey('calendar')].data;
   } else {
     try {
-      const data = await fetchJson(`${BASE}/${lang}/calendar`);
+      const data = await fetchJson(`${BASE}/pc/calendar?language=${encodeURIComponent(lang)}`);
       state.calendarData = data;
       store('calendar', data, weeklyExpiry);
     } catch {
@@ -314,6 +317,7 @@ export async function addCustomTask(customLabel, tier, group = null, shards = nu
     id: `custom.${Date.now()}`,
     tier,
     group,
+    shards,
     subgroup: null,
     pulsesCost: null,
     labelKey: null,
