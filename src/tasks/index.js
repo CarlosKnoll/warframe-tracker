@@ -1,6 +1,8 @@
 import { loadTasksCache, saveTasksCache, fetchWorldstate, resetExpiredTasks } from './loader.js';
 import { renderTasks } from './renderer.js';
 import { state } from './state.js';
+import { hasTaskContent, initializeTaskContent, refreshTaskContent } from './content.js';
+import { tf } from './helpers.js';
 
 const RETRY_INTERVAL_MS = 60_000;
 
@@ -59,7 +61,25 @@ function scheduleExpiryRefresh(nextExpiryMs) {
 
 // ── Init / refresh ────────────────────────────────────────────────────────────
 
+function showContentUnavailable() {
+  const container = document.querySelector('#tasksSection .tasks-content');
+  if (!container) return;
+  const message = document.createElement('p');
+  message.textContent = tf('tabs.tasks.ui.rewards.content_unavailable', 'Task data is unavailable. Connect to load it.');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = tf('tabs.tasks.ui.rewards.retry', 'Retry');
+  retry.onclick = () => { void initTasks(); };
+  container.replaceChildren(message, retry);
+}
+
 export async function initTasks() {
+  await initializeTaskContent();
+  if (!hasTaskContent()) await refreshTaskContent();
+  if (!hasTaskContent()) {
+    showContentUnavailable();
+    return;
+  }
   // 1. Load + validate cache from disk (resets stale tiers)
   await loadTasksCache();
 
@@ -71,12 +91,23 @@ export async function initTasks() {
   renderTasks();
   scheduleExpiryRefresh(result.nextExpiry);
   if (result.failedAny) scheduleRetry();
+
+  // Apply a complete new revision in the background, preserving user state.
+  void refreshTaskContent().then(async changed => {
+    if (changed) {
+      await loadTasksCache();
+      renderTasks();
+    }
+  }).catch(err => console.warn('[tasks] content refresh failed', err));
 }
 
-// Called when the user re-enters the tasks tab after having left
+// Called when the user re-enters the tasks tab after having left,
+// and by reloadFromStorage in main.js after a sync pull.
 export async function refreshTasks() {
+  if (!hasTaskContent()) return initTasks();
   stopWorldstateRetry();
   stopExpiryRefresh();
+  await loadTasksCache();           // re-read IndexedDB so synced data is picked up
   const result = await fetchWorldstate();
   renderTasks();
   scheduleExpiryRefresh(result.nextExpiry);
@@ -93,3 +124,6 @@ window.addEventListener('langchange', async () => {
 
 export { renderTasks, stopExpiryRefresh };
 export { addCustomTask, removeCustomTask } from './loader.js';
+
+// Recompute card cycles once the asset manifest is available or changes.
+window.addEventListener('wf-icons-changed', () => { void renderTasks(); });

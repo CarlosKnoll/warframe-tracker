@@ -10,9 +10,10 @@
 import { t } from '../../i18n.js';
 import { state } from '../state.js';
 import { tf } from '../helpers.js';
-import { createIcon, createCyclingIcon } from '../../lib/icons.js';
+import { createIconSpec, createCyclingIcon, hasIcon } from '../../lib/icons.js';
+import { allTaskRewards, cardRewards, cardTextRewards, descendiaCardRewards, orderCardRewards, taskDropRewards } from '../card-rewards.js';
 import { iconKeyForReward } from './icon-rules.js';
-import { REWARDS } from './index.js';
+import { getRewards, getAllRewards } from './index.js';
 
 // ─── Names ─────────────────────────────────────────────────────────────────────
 // First namespace that has the name wins; these are the places the app already translates
@@ -82,6 +83,12 @@ export function currentArchon() {
   return Object.keys(ARCHON_SHARD).find(name => text.includes(name)) ?? null;
 }
 
+export function currentArchonShard() {
+  const color = ARCHON_SHARD[currentArchon()];
+  if (!color) return null;
+  return { name: color[0].toUpperCase() + color.slice(1) + ' Archon Shard' };
+}
+
 // Reward rows can say `when: 'archon.nira'`. Unknown week (API down) → show everything.
 export function matchesWhen(cond) {
   const [ns, value] = String(cond).split('.');
@@ -108,74 +115,142 @@ export function shardKeyFromUniqueName(uniqueName) {
   return shardKey(INTERNAL_SHARD_COLOR[m[1]], !!m[2]);
 }
 
-// The shards a task can actually drop, read from its own reward data (so editing the data
-// file is all it takes). A generic "Archon Shard" row contributes its `options` colours.
-function shardFrames(taskId) {
-  const data = REWARDS[taskId];
-  if (!data) return [];
-
-  const keys = new Set();
-  for (const tab of data.tabs) for (const group of tab.groups) for (const r of group.rewards) {
-    if (!/archon shard/i.test(r.name)) continue;
-    if (/^archon shard$/i.test(r.name)) {
-      (r.options ?? []).forEach(o => SHARD_ORDER.includes(o.toLowerCase()) && keys.add(shardKey(o.toLowerCase())));
-    } else if (/^tauforged archon shard$/i.test(r.name)) {
-      (r.options ?? []).forEach(o => SHARD_ORDER.includes(o.toLowerCase()) && keys.add(shardKey(o.toLowerCase(), true)));
-    } else {
-      const key = iconKeyForReward(r.name);
-      if (key) keys.add(key);
+// Resolve a reward to one or more icon specifications.
+export function rewardIconSpecs(reward) {
+  if (reward.icon) return [reward.icon];
+  const name = reward.name ?? '';
+  if (/^(?:tauforged )?archon shard$/i.test(name) && Array.isArray(reward.options)) {
+    const keys = reward.options.map(o => o.toLowerCase()).filter(o => SHARD_ORDER.includes(o))
+      .map(o => shardKey(o, /^tauforged/i.test(name)));
+    if (keys.length) return keys;
+  }
+  const blueprint = name.match(/^(.+?)\s+blueprint$/i);
+  if (blueprint) {
+    const key = iconKeyForReward(blueprint[1]);
+    if (key && key !== 'reward.warframe-blueprint') {
+      return [{ background: 'reward.warframe-blueprint', key }];
     }
   }
-
-  const rank = key => {
-    const m = key.match(/^reward\.(tauforged-)?([a-z]+)-archon-shard$/);
-    return m ? (m[1] ? 100 : 0) + SHARD_ORDER.indexOf(m[2]) : 999;
-  };
-  return [...keys].sort((a, b) => rank(a) - rank(b));
+  const key = iconKeyForReward(name);
+  return key ? [key] : [];
 }
 
 // ─── Task icons ────────────────────────────────────────────────────────────────
 
-function archonHuntIcon() {
-  const who = currentArchon();
-  return who ? shardKey(ARCHON_SHARD[who]) : null;
-}
-
-// Calendar priority (from the layout sketch): 1) an Archon shard  2) Reactor / Catalyst  3) Riven / Kuva
-function calendarIcon(cal) {
-  if (!Array.isArray(cal?.days)) return null;
-  const events = cal.days.flatMap(d => d.events ?? []);
-
-  const shard = events.find(e => /ArchonCrystal/.test(e.uniqueName ?? ''));
-  if (shard) return shardKeyFromUniqueName(shard.uniqueName);
-
-  const prizes = events.filter(e => e.type === 'Big Prize!' && e.reward).map(e => e.reward);
-  for (const re of [/orokin (reactor|catalyst)/i, /riven|kuva/i]) {
-    const hit = prizes.find(p => re.test(p));
-    if (hit) return iconKeyForReward(hit);
+// Calendar uses "Archon Crystal" names and supplies the item path separately.
+function calendarShardReward(event) {
+  const raw = typeof event.reward === 'string' ? event.reward : '';
+  let icon = shardKeyFromUniqueName(event.uniqueName);
+  if (!icon && /archon (?:crystal|shard)/i.test(raw)) {
+    const color = raw.match(/\b(crimson|amber|azure|emerald|topaz|violet|amar|nira|boreal|green|orange)\b/i)?.[1]?.toLowerCase();
+    const mapped = { amar: 'crimson', nira: 'amber', boreal: 'azure', green: 'emerald', orange: 'topaz' };
+    const normalized = mapped[color] ?? color;
+    if (SHARD_ORDER.includes(normalized)) icon = shardKey(normalized, /tauforged|mythic/i.test(raw));
   }
+  if (icon) {
+    const match = icon.match(/^reward\.(tauforged-)?([a-z]+)-archon-shard$/);
+    const color = match[2][0].toUpperCase() + match[2].slice(1);
+    return { name: (match[1] ? 'Tauforged ' : '') + color + ' Archon Shard', icon };
+  }
+  if (/archon (?:crystal|shard)/i.test(raw)) return { name: 'Archon Shard', icon: 'ui.unknown' };
   return null;
 }
 
-// null = no icon (the placeholder is shown)
-export function resolveTaskIconKey(task) {
-  if (task.icon) return task.icon;
-  switch (task.liveData) {
-    case 'steelPath':  return iconKeyForReward(state.steelPathData?.currentReward?.name);
-    case 'archonHunt': return archonHuntIcon();
-    case 'calendar':   return calendarIcon(state.calendarData);
-    default:           return null;
-  }
+// Only prize events reported by the live calendar are eligible for the card.
+export function calendarPrizeRewards(cal) {
+  if (!Array.isArray(cal?.days)) return [];
+  return cal.days.flatMap(day => Array.isArray(day.events) ? day.events : [])
+    .filter(event => event?.type === 'Big Prize!')
+    .flatMap(event => {
+      const shard = calendarShardReward(event);
+      if (shard) return [shard];
+      return typeof event.reward === 'string' && event.reward ? [{ name: event.reward }] : [];
+    });
 }
 
-// One key normally; several for tasks flagged `iconCycle` (they alternate between the shards that can drop).
-export function resolveTaskIconKeys(task) {
-  if (task.iconCycle) {
-    const frames = shardFrames(task.id);
-    if (frames.length) return frames;
+// Expand generic shard rows so each colour can be ordered and deduplicated.
+function expandCardRewards(rows) {
+  return rows.flatMap(row => {
+    if (row.icon || !/^(?:tauforged )?archon shard$/i.test(row.name ?? '') ||
+        !Array.isArray(row.options)) return [row];
+    const colors = row.options.map(color => color.toLowerCase()).filter(color => SHARD_ORDER.includes(color));
+    if (!colors.length) return [row];
+    const { options, ...rest } = row;
+    return colors.map(color => ({
+      ...rest,
+      name: (/^tauforged/i.test(row.name) ? 'Tauforged ' : '') +
+        color[0].toUpperCase() + color.slice(1) + ' Archon Shard'
+    }));
+  });
+}
+
+// Choose the available source before ordering. Live rotations replace their
+// static pools, while live Archon identity filters the conditional reward rows.
+function taskCardSource(task) {
+  if (task.liveData === 'steelPath') {
+    const offer = state.steelPathData?.currentReward;
+    return { rows: offer?.name ? [{ name: offer.name }] : [], showText: true };
   }
-  const key = resolveTaskIconKey(task);
-  return key ? [key] : [];
+  if (task.liveData === 'calendar') {
+    return { rows: calendarPrizeRewards(state.calendarData), showText: true };
+  }
+  if (task.liveData === 'duviriCycle') {
+    const choices = state.duviriCycleData?.choices;
+    const rows = Array.isArray(choices) ? choices.flatMap(entry =>
+      Array.isArray(entry.choices) ? entry.choices.map(name => ({ name })) : []) : [];
+    return { rows, showText: false };
+  }
+  if (task.liveData === 'archonHunt') {
+    const shard = currentArchonShard();
+    const rows = allTaskRewards(task.id).filter(row => {
+      if (!row.when) return true;
+      return currentArchon() !== null && matchesWhen(row.when);
+    });
+    return { rows, textRows: shard ? [shard] : [], showText: true };
+  }
+  const manual = cardRewards(task.id);
+  if (task.id === 'weekly.descendia') {
+    return { rows: descendiaCardRewards(manual), textRows: manual, showText: true };
+  }
+  if (manual.length) {
+    return { rows: [...manual, ...taskDropRewards(task.id)], textRows: manual, showText: true };
+  }
+  const rows = allTaskRewards(task.id).filter(row => {
+    if (!row.when) return true;
+    return currentArchon() !== null && matchesWhen(row.when);
+  });
+  return { rows, showText: false };
+}
+
+function cardIconSpecs(row) {
+  if (!row.icon && /^(?:tauforged )?archon shard$/i.test(row.name ?? '') && !row.options?.length) return [];
+  return rewardIconSpecs(row).flatMap(spec => {
+    if (typeof spec === 'string') {
+      return spec !== 'ui.unknown' && spec !== 'reward.warframe-blueprint' && hasIcon(spec) ? [spec] : [];
+    }
+    if (!hasIcon(spec.key)) return [];
+    return hasIcon(spec.background) ? [spec] : [spec.key];
+  });
+}
+
+export function taskCardPresentation(task) {
+  const source = taskCardSource(task);
+  const rows = expandCardRewards(source.rows);
+  const icons = [];
+  const seen = new Set();
+  for (const row of orderCardRewards(rows)) {
+    for (const spec of cardIconSpecs(row)) {
+      const key = JSON.stringify(spec);
+      if (!seen.has(key)) { seen.add(key); icons.push(spec); }
+    }
+  }
+  const textRows = source.textRows ? expandCardRewards(source.textRows) : rows;
+  return { icons, rewards: source.showText ? cardTextRewards(textRows) : [], showText: source.showText };
+}
+
+export function resolveTaskIconKeys(task) {
+  const { icons } = taskCardPresentation(task);
+  return icons.length ? icons : task.icon ? [task.icon] : [];
 }
 
 // Every icon key the Tasks tab can show: task icons, every reward row, and all Archon shards
@@ -184,10 +259,12 @@ export function collectTaskIconKeys() {
   const keys = new Set(['ui.unknown']);
   state.tasks.forEach(task => task.icon && keys.add(task.icon));
   for (const color of SHARD_ORDER) { keys.add(shardKey(color)); keys.add(shardKey(color, true)); }
-  for (const data of Object.values(REWARDS)) {
+  for (const data of Object.values(getAllRewards())) {
     for (const tab of data.tabs) for (const group of tab.groups) for (const r of group.rewards) {
-      const key = r.icon ?? iconKeyForReward(r.name);
-      if (key) keys.add(key);
+      for (const spec of rewardIconSpecs(r)) {
+        if (typeof spec === 'string') keys.add(spec);
+        else { keys.add(spec.background); keys.add(spec.key); }
+      }
     }
   }
   return [...keys];
@@ -195,21 +272,11 @@ export function collectTaskIconKeys() {
 
 export function createTaskIcon(task, opts) {
   const keys = resolveTaskIconKeys(task);
-  return keys.length > 1 ? createCyclingIcon(keys, opts) : createIcon(keys[0] ?? null, opts);
+  return keys.length > 1 ? createCyclingIcon(keys, opts) : createIconSpec(keys[0] ?? null, opts);
 }
 
-// Reward rows: a generic "Archon Shard" row with colour options cycles through exactly those colours.
+// Reward rows use the same icon rules and layers as card highlights.
 export function createRewardIcon(reward, opts) {
-  if (reward.icon) return createIcon(reward.icon, opts);
-  if (/^tauforged archon shard$/i.test(reward.name) && Array.isArray(reward.options)) {
-    const keys = reward.options.map(o => o.toLowerCase()).filter(o => SHARD_ORDER.includes(o)).map(o => shardKey(o, true));
-    if (keys.length > 1) return createCyclingIcon(keys, opts);
-    if (keys.length === 1) return createIcon(keys[0], opts);
-  }
-  if (/^archon shard$/i.test(reward.name) && Array.isArray(reward.options)) {
-    const keys = reward.options.map(o => o.toLowerCase()).filter(o => SHARD_ORDER.includes(o)).map(o => shardKey(o));
-    if (keys.length > 1) return createCyclingIcon(keys, opts);
-    if (keys.length === 1) return createIcon(keys[0], opts);
-  }
-  return createIcon(iconKeyForReward(reward.name), opts);
+  const specs = rewardIconSpecs(reward);
+  return specs.length > 1 ? createCyclingIcon(specs, opts) : createIconSpec(specs[0] ?? null, opts);
 }

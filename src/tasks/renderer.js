@@ -6,7 +6,7 @@ import { getOwned } from '../lib/storage.js';
 import { initIcons, preloadIcons } from '../lib/icons.js';
 import { calendarHasShard, shardBucket, toneOf, categoryOf, formatCountdown, resetTargetFor, taskLabel, tf } from './helpers.js';
 import { openTaskModal } from './modal.js';
-import { createTaskIcon, collectTaskIconKeys } from './rewards/resolve.js';
+import { createTaskIcon, collectTaskIconKeys, rewardLabel, taskCardPresentation } from './rewards/resolve.js';
 
 // Logic lives in helpers.js now; re-exported so existing importers keep working.
 export { calendarHasShard, shardBucket, toneOf };
@@ -386,25 +386,13 @@ function buildCountEl(scope) {
 
 // ─── Tiles ─────────────────────────────────────────────────────────────────────
 
-// Fixed display order for built-ins (matches the layout sketch). Custom tasks follow.
-const CARD_ORDER = [
-  'daily.forma', 'daily.sortie', 'daily.steelpath',
-  'weekly.acrithis', 'weekly.yonta', 'weekly.circuit', 'weekly.ironwake', 'weekly.teshin',
-  'weekly.calendar', 'weekly.archonhunt', 'weekly.bird3', 'weekly.netracells',
-  'weekly.elitedeepa', 'weekly.elitetemporala', 'weekly.icebind', 'weekly.natahgasa', 'weekly.descendia',
-];
-
 const CATEGORY_RANK = { daily: 0, weekly: 1, archon: 2, none: 3 };
 
 function orderedTasks() {
-  const rank = new Map(CARD_ORDER.map((id, i) => [id, i]));
-  const builtIns = state.tasks
-    .filter(task => rank.has(task.id))
-    .sort((a, b) => rank.get(a.id) - rank.get(b.id));
-  // custom tasks, plus any built-in added in a later version but not yet in CARD_ORDER
-  const others = state.tasks
-    .filter(task => !rank.has(task.id))
-    .sort((a, b) => CATEGORY_RANK[categoryOf(a)] - CATEGORY_RANK[categoryOf(b)]);   // stable: creation order within a category
+  const builtIns = state.tasks.filter(task => !task.custom && Number.isInteger(task.sortOrder))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const others = state.tasks.filter(task => task.custom || !Number.isInteger(task.sortOrder))
+    .sort((a, b) => CATEGORY_RANK[categoryOf(a)] - CATEGORY_RANK[categoryOf(b)]);
   return [...builtIns, ...others];
 }
 
@@ -417,12 +405,9 @@ function makeSpan(className, text) {
 
 // Small extra line under the name for tasks whose current reward is the point of the card.
 function buildTileExtra(task) {
-  if (task.liveData === 'steelPath') {                    // Teshin: this week's rotating reward
-    const name = state.steelPathData?.currentReward?.name;
-    if (!name) return null;
-    const key = `tabs.tasks.ui.steelpath.item.${name}`;
-    const tName = t(key, {});
-    return makeSpan('tasks-tile-extra', tName !== key ? tName : name);
+  const { rewards, showText } = taskCardPresentation(task);
+  if (showText && rewards.length) {
+    return makeSpan('tasks-tile-extra', rewards.map(row => rewardLabel(row.name)).join(' · '));
   }
 
   if (task.liveData === 'duviriCycle') {                  // Circuit: this week's incarnon weapons

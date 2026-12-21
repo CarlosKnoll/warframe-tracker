@@ -93,6 +93,7 @@ async function fetchManifest() {
       warm.clear();            // those images belong to the old version's URLs
       warmPromise = null;
       refreshAll();
+      window.dispatchEvent(new Event('wf-icons-changed'));
       if (warmKeys.length) preloadIcons(warmKeys);
     }
     return true;
@@ -104,6 +105,11 @@ async function fetchManifest() {
 
 export function iconUrl(key) {
   return urlFor(current, key);
+}
+
+// Before the manifest loads, retain candidates until availability is known.
+export function hasIcon(key) {
+  return current ? typeof current.icons[key] === 'string' : true;
 }
 
 // ─── <img> loading ─────────────────────────────────────────────────────────────
@@ -279,15 +285,30 @@ export function tickCyclingIcons() {
   if (!cyclers.size && cycleTimer !== null) { clearInterval(cycleTimer); cycleTimer = null; }
 }
 
+// A blueprint background with the represented item in the foreground.
+export function createLayeredIcon(spec, { className = '', alt = '' } = {}) {
+  const wrap = document.createElement('span');
+  wrap.className = ('wf-icon-layered ' + className).trim();
+  wrap.dataset.wfKey = spec.background + '+' + spec.key;
+  if (alt) { wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', alt); }
+  wrap.appendChild(createIcon(spec.background, { className: 'wf-icon-layered-base' }));
+  wrap.appendChild(createIcon(spec.key, { className: 'wf-icon-layered-front' }));
+  return wrap;
+}
+
+export function createIconSpec(spec, opts) {
+  return spec && typeof spec === 'object' ? createLayeredIcon(spec, opts) : createIcon(spec, opts);
+}
+
 // Same call shape as createIcon(), but takes several keys. Always returns a <span>
 // (so callers can treat it like the single icon: same class, same data-wf-key convention).
 export function createCyclingIcon(keys, { className = '', alt = '' } = {}) {
   const wrap = document.createElement('span');
   wrap.className = `wf-icon-cycle ${className}`.trim();
-  wrap.dataset.wfKey = keys.join(',');
+  wrap.dataset.wfKey = keys.map(key => typeof key === 'object' ? key.background + '+' + key.key : key).join(',');
   if (alt) { wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', alt); }
 
-  const frames = keys.map(key => createIcon(key, { className: 'wf-icon-frame' }));
+  const frames = keys.map(key => createIconSpec(key, { className: 'wf-icon-frame' }));
   frames.forEach(frame => wrap.appendChild(frame));
 
   const cycler = { wrap, frames, index: 0 };

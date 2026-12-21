@@ -6,6 +6,7 @@
 
 import { t } from '../i18n.js';
 import { state } from './state.js';
+import { cardRewards } from './card-rewards.js';
 
 // ─── Bucket resolvers for archon shards ───────────────────────────────────────────────────────────
 
@@ -14,7 +15,15 @@ export function calendarHasShard(cal) {
   return cal.days.some(d => d.events?.some(e => /ArchonCrystal/.test(e.uniqueName ?? '')));
 }
 
+// Infernum 21 is a confirmed reward, so only its manual entry determines
+// Descendia's shard status. The rest of the rare pool may contain shards.
+export function descendiaHasShard() {
+  return cardRewards('weekly.descendia').some(row =>
+    /\barchon (?:shard|crystal)\b/i.test(row.name ?? '') || /archon-shard$/i.test(row.icon ?? ''));
+}
+
 export function shardBucket(task) {
+  if (task.id === 'weekly.descendia') return descendiaHasShard() ? 'guaranteed' : null;
   if (task.custom) return task.shards ?? null;          // custom: user's choice
   if (task.shards === 'dynamic') {
     const has = calendarHasShard(state.calendarData);
@@ -42,6 +51,7 @@ export function weeklyBucket(task) {
 export function toneOf(task) {
   if (task.tier === 'none') return 'none';
   if (task.tier === 'daily') return 'daily';
+  if (task.id === 'weekly.descendia') return descendiaHasShard() ? 'archon' : 'weekly';
   if (task.tone) return task.tone;
   if (task.shards === 'dynamic') {                       // Calendar: depends on this week's rewards
     const has = calendarHasShard(state.calendarData);

@@ -175,6 +175,32 @@
   height: 28px;
 }
 
+.tasks-rewards-updated {
+  font-size: 0.7rem;
+  opacity: 0.65;
+}
+
+.wf-icon-layered {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.wf-icon-layered > .wf-icon-layered-base {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+}
+
+.wf-icon-layered > .wf-icon-layered-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 /* Cycling icon (createCyclingIcon): frames are stacked and crossfade. The wrapper carries the
    size class (tasks-tile-icon / tasks-modal-icon / tasks-reward-icon). */
 .wf-icon-cycle {
